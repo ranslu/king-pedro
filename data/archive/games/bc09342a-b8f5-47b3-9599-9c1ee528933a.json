@@ -1,0 +1,194 @@
+{
+  "id": "bc09342a-b8f5-47b3-9599-9c1ee528933a",
+  "v": 1,
+  "startedAt": "2026-11-30T00:33:35.913Z",
+  "updatedAt": "2026-11-30T00:33:40.774Z",
+  "finished": false,
+  "mode": "device",
+  "room": null,
+  "players": [
+    "Randy",
+    "Grace",
+    "Jean",
+    "Steve"
+  ],
+  "humanSeats": [
+    true,
+    false,
+    false,
+    false
+  ],
+  "hands": [
+    {
+      "events": [
+        {
+          "type": "deal",
+          "hands": [
+            [
+              {
+                "suit": "diamonds",
+                "rank": 3
+              },
+              {
+                "suit": "diamonds",
+                "rank": 6
+              },
+              {
+                "suit": "diamonds",
+                "rank": 9
+              },
+              {
+                "suit": "diamonds",
+                "rank": 12
+              },
+              {
+                "suit": "clubs",
+                "rank": 14
+              },
+              {
+                "suit": "spades",
+                "rank": 4
+              },
+              {
+                "suit": "spades",
+                "rank": 6
+              },
+              {
+                "suit": "spades",
+                "rank": 8
+              },
+              {
+                "suit": "spades",
+                "rank": 11
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 3
+              },
+              {
+                "suit": "hearts",
+                "rank": 4
+              },
+              {
+                "suit": "diamonds",
+                "rank": 8
+              },
+              {
+                "suit": "diamonds",
+                "rank": 11
+              },
+              {
+                "suit": "clubs",
+                "rank": 6
+              },
+              {
+                "suit": "clubs",
+                "rank": 9
+              },
+              {
+                "suit": "clubs",
+                "rank": 11
+              },
+              {
+                "suit": "spades",
+                "rank": 7
+              },
+              {
+                "suit": "spades",
+                "rank": 9
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 9
+              },
+              {
+                "suit": "hearts",
+                "rank": 12
+              },
+              {
+                "suit": "diamonds",
+                "rank": 4
+              },
+              {
+                "suit": "diamonds",
+                "rank": 10
+              },
+              {
+                "suit": "diamonds",
+                "rank": 13
+              },
+              {
+                "suit": "clubs",
+                "rank": 12
+              },
+              {
+                "suit": "spades",
+                "rank": 2
+              },
+              {
+                "suit": "spades",
+                "rank": 3
+              },
+              {
+                "suit": "spades",
+                "rank": 5
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 6
+              },
+              {
+                "suit": "hearts",
+                "rank": 7
+              },
+              {
+                "suit": "hearts",
+                "rank": 8
+              },
+              {
+                "suit": "hearts",
+                "rank": 13
+              },
+              {
+                "suit": "diamonds",
+                "rank": 5
+              },
+              {
+                "suit": "diamonds",
+                "rank": 7
+              },
+              {
+                "suit": "clubs",
+                "rank": 3
+              },
+              {
+                "suit": "clubs",
+                "rank": 4
+              },
+              {
+                "suit": "spades",
+                "rank": 10
+              }
+            ]
+          ],
+          "dealer": 3,
+          "peeked": {
+            "suit": "hearts",
+            "rank": 2
+          }
+        }
+      ]
+    }
+  ],
+  "score": [
+    0,
+    0
+  ],
+  "receivedAt": "2026-11-30T00:33:40.774Z"
+}
