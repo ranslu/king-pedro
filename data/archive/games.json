@@ -2,7 +2,7 @@
   {
     "id": "a215b115-b15e-406a-a1b4-07eb7ef6ca29",
     "startedAt": "2026-11-03T08:29:36.795Z",
-    "updatedAt": "2026-12-05T05:29:30.480Z",
+    "updatedAt": "2026-12-06T18:02:24.003Z",
     "players": [
       "Joe",
       "Grace",
@@ -46,7 +46,7 @@
   {
     "id": "e375a9de-f61f-4113-9272-ed2d008eb8e3",
     "startedAt": "2026-11-03T19:43:16.551Z",
-    "updatedAt": "2026-12-05T05:29:30.502Z",
+    "updatedAt": "2026-12-06T18:02:24.003Z",
     "players": [
       "Joe",
       "Grace",
@@ -1674,7 +1674,7 @@
   {
     "id": "713e4bbb-134f-4cb8-8cc7-32996a42dfe6",
     "startedAt": "2026-11-11T03:45:07.926Z",
-    "updatedAt": "2026-12-05T05:29:30.658Z",
+    "updatedAt": "2026-12-06T18:02:24.003Z",
     "players": [
       "Randy",
       "Grace",
@@ -1784,7 +1784,7 @@
   {
     "id": "1550f796-e1fc-4365-96f0-3f931ac87702",
     "startedAt": "2026-11-11T18:27:23.359Z",
-    "updatedAt": "2026-12-05T05:29:30.589Z",
+    "updatedAt": "2026-12-06T18:02:24.003Z",
     "players": [
       "Randy",
       "Grace",
@@ -3434,7 +3434,7 @@
   {
     "id": "878084fd-313e-4000-ae82-1584ff5729d1",
     "startedAt": "2026-11-18T20:14:21.138Z",
-    "updatedAt": "2026-12-05T05:29:30.648Z",
+    "updatedAt": "2026-12-06T18:02:24.092Z",
     "players": [
       "Randy",
       "Grace",
@@ -5788,7 +5788,7 @@
   {
     "id": "d28d903d-5fda-4fa2-99ad-f0c449321134",
     "startedAt": "2026-11-26T05:33:47.675Z",
-    "updatedAt": "2026-12-05T05:29:30.658Z",
+    "updatedAt": "2026-12-06T18:02:24.092Z",
     "players": [
       "Joe",
       "Randy",
@@ -7130,7 +7130,7 @@
   {
     "id": "b7f5d57b-909f-4080-8e0f-8c78fe297d7b",
     "startedAt": "2026-12-02T02:49:58.404Z",
-    "updatedAt": "2026-12-05T05:29:30.658Z",
+    "updatedAt": "2026-12-06T18:02:24.106Z",
     "players": [
       "Randy",
       "Grace",
@@ -7895,6 +7895,138 @@
     "finalScore": [
       221,
       47
+    ]
+  },
+  {
+    "id": "0b2c8981-21a4-4b46-8ea1-0e71e7ed4aac",
+    "startedAt": "2026-12-05T22:50:28.101Z",
+    "updatedAt": "2026-12-05T22:50:44.226Z",
+    "players": [
+      "Randy",
+      "Grace",
+      "Jean",
+      "Steve"
+    ],
+    "humanSeats": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "hands": 1,
+    "finalScore": [
+      0,
+      0
+    ]
+  },
+  {
+    "id": "122aa6ee-8f91-4640-b902-06bf4ef84749",
+    "startedAt": "2026-12-05T23:10:20.090Z",
+    "updatedAt": "2026-12-05T23:18:50.984Z",
+    "players": [
+      "Randy",
+      "Grace",
+      "Jean",
+      "Steve"
+    ],
+    "humanSeats": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "hands": 4,
+    "finalScore": [
+      11,
+      84
+    ]
+  },
+  {
+    "id": "08dd28c2-75a9-4133-8f48-b995f011bc76",
+    "startedAt": "2026-12-05T23:32:11.926Z",
+    "updatedAt": "2026-12-06T18:02:24.106Z",
+    "players": [
+      "Randy",
+      "Grace",
+      "Jean",
+      "Steve"
+    ],
+    "humanSeats": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "hands": 11,
+    "finalScore": [
+      183,
+      184
+    ]
+  },
+  {
+    "id": "f8b7593b-078e-4a40-a0fd-4d35e1cb762d",
+    "startedAt": "2026-12-06T02:55:20.408Z",
+    "updatedAt": "2026-12-06T03:15:50.482Z",
+    "players": [
+      "Randy",
+      "Grace",
+      "Jean",
+      "Steve"
+    ],
+    "humanSeats": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "hands": 5,
+    "finalScore": [
+      -60,
+      184
+    ]
+  },
+  {
+    "id": "3d1d5e81-5a10-4e3b-b139-c246045eed7a",
+    "startedAt": "2026-12-06T03:48:19.237Z",
+    "updatedAt": "2026-12-06T03:53:34.054Z",
+    "players": [
+      "Randy",
+      "Grace",
+      "Jean",
+      "Steve"
+    ],
+    "humanSeats": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "hands": 2,
+    "finalScore": [
+      0,
+      62
+    ]
+  },
+  {
+    "id": "2dc49784-0c97-495c-9136-9d2ad688f178",
+    "startedAt": "2026-12-06T18:02:38.063Z",
+    "updatedAt": "2026-12-06T18:06:05.643Z",
+    "players": [
+      "Randy",
+      "Grace",
+      "Jean",
+      "Steve"
+    ],
+    "humanSeats": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "hands": 4,
+    "finalScore": [
+      100,
+      98
     ]
   }
 ]
