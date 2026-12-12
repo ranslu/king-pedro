@@ -2,7 +2,7 @@
   "id": "038c2ee8-3374-4550-9911-cdffe4d95d56",
   "v": 1,
   "startedAt": "2026-11-11T02:35:55.482Z",
-  "updatedAt": "2026-11-11T02:39:59.327Z",
+  "updatedAt": "2026-12-11T21:37:48.513Z",
   "finished": false,
   "mode": "device",
   "room": null,
@@ -3274,22 +3274,6 @@
             0,
             45
           ]
-        },
-        {
-          "type": "trickStart",
-          "num": 3,
-          "leader": 3
-        },
-        {
-          "type": "play",
-          "seat": 3,
-          "card": {
-            "suit": "spades",
-            "rank": 2
-          },
-          "lead": true,
-          "say": null,
-          "speakLead": true
         }
       ]
     }

@@ -2,7 +2,7 @@
   "id": "7b02ce14-8010-4419-a251-cb763ba4924e",
   "v": 1,
   "startedAt": "2026-11-11T15:54:09.882Z",
-  "updatedAt": "2026-11-11T16:21:12.860Z",
+  "updatedAt": "2026-12-12T02:41:50.243Z",
   "finished": false,
   "mode": "device",
   "room": null,
@@ -1949,11 +1949,6 @@
           "type": "bid",
           "seat": 0,
           "bid": 30
-        },
-        {
-          "type": "bid",
-          "seat": 1,
-          "bid": 34
         }
       ]
     }
