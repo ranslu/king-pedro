@@ -2,7 +2,7 @@
   "id": "769a04f8-5bc6-4a22-91ae-1b5655914c83",
   "v": 1,
   "startedAt": "2026-11-14T22:27:35.960Z",
-  "updatedAt": "2026-11-14T22:36:42.541Z",
+  "updatedAt": "2026-12-16T01:36:25.491Z",
   "finished": false,
   "mode": "device",
   "room": null,
@@ -3427,68 +3427,6 @@
           "captured": [
             0,
             45
-          ]
-        },
-        {
-          "type": "trickStart",
-          "num": 3,
-          "leader": 1
-        },
-        {
-          "type": "play",
-          "seat": 1,
-          "card": {
-            "suit": "spades",
-            "rank": 12
-          },
-          "lead": true,
-          "say": null,
-          "speakLead": false
-        },
-        {
-          "type": "surrender",
-          "seat": 2,
-          "cards": [
-            {
-              "suit": "hearts",
-              "rank": 14
-            },
-            {
-              "suit": "clubs",
-              "rank": 13
-            },
-            {
-              "suit": "diamonds",
-              "rank": 13
-            },
-            {
-              "suit": "hearts",
-              "rank": 10
-            }
-          ]
-        },
-        {
-          "type": "play",
-          "seat": 3,
-          "card": {
-            "suit": "spades",
-            "rank": 11
-          },
-          "lead": false,
-          "say": null,
-          "speakLead": false
-        },
-        {
-          "type": "trickEnd",
-          "winner": 1,
-          "winCard": {
-            "suit": "spades",
-            "rank": 12
-          },
-          "points": 1,
-          "captured": [
-            0,
-            46
           ]
         }
       ]
