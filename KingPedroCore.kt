@@ -274,6 +274,22 @@ object BidModel {
     private val Q_NO_KING = doubleArrayOf(-21.6, -20.5, -19.2, -16.6, -14.1, -11.5, -8.8, -5.6)
     private val Q_KING    = doubleArrayOf(-11.9, -9.0, -6.6, -4.7, -2.9, -1.3, 0.4, 1.9)
 
+    /** How much of a missing King each character hopes to find (partner's hand or the stock): Joe, Grace, Jean, Steve. */
+    val KING_HOPE = listOf(0.30, 0.15, 0.25, 0.25)
+    /** Points of help each character expects from a partner who has not spoken yet. */
+    val PARTNER_TRUST = listOf(3, 1, 2, 2)
+
+    /** Expected points for suit [s] if the King of trump turned up (the "hope for the King" bonus). */
+    fun meanWithKing(cards: List<Card>, s: Suit, isDealer: Boolean): Double {
+        val t = cards.filter { it.isTrump(s) }
+        fun has(r: Rank) = if (t.any { it.rank == r && it.suit == s }) 1.0 else 0.0
+        val x = doubleArrayOf(1.0, has(Rank.Ace), has(Rank.Queen), has(Rank.Jack), has(Rank.Ten), has(Rank.Nine),
+            has(Rank.Five), if (t.any { it.rank == Rank.Five && it.suit != s }) 1.0 else 0.0, has(Rank.Two),
+            t.count { it.suit == s && it.rank in listOf(Rank.Three, Rank.Four, Rank.Six, Rank.Seven, Rank.Eight) }.toDouble(),
+            if (isDealer) 1.0 else 0.0)
+        return x.indices.sumOf { x[it] * W_KING[it] }
+    }
+
     fun quantile(hasKing: Boolean, risk: Double): Double {
         val i = RISK.indices.minByOrNull { kotlin.math.abs(RISK[it] - risk) } ?: 0
         return if (hasKing) Q_KING[i] else Q_NO_KING[i]
@@ -293,6 +309,51 @@ object BidModel {
 }
 
 // ---------------------------------------------------------------------------
+// BID INSIGHT — what each seat has learned about bidding on faith (saved between games)
+//   trust : did stretching a bid on faith in the partner pay off?
+//   read  : how dependable have this seat's PARTNER'S contracts been (0..1, 0.5 = unknown)?
+//   hope  : did bidding without the King, hoping to find it, pay off?
+// ---------------------------------------------------------------------------
+object BidInsight {
+    private val file = java.io.File("king-pedro-memory/bid-insight.properties")
+    val trust = DoubleArray(4)
+    val read = DoubleArray(4) { 0.5 }
+    val hope = DoubleArray(4)
+
+    init { load() }
+
+    private fun load() {
+        try {
+            if (!file.exists()) return
+            val p = java.util.Properties()
+            file.inputStream().use { p.load(it) }
+            for (i in 0..3) {
+                trust[i] = p.getProperty("trust$i")?.toDoubleOrNull() ?: 0.0
+                read[i] = p.getProperty("read$i")?.toDoubleOrNull() ?: 0.5
+                hope[i] = p.getProperty("hope$i")?.toDoubleOrNull() ?: 0.0
+            }
+        } catch (_: Exception) { /* a missing or damaged file just means we start fresh */ }
+    }
+
+    private fun save() {
+        try {
+            file.parentFile?.mkdirs()
+            val p = java.util.Properties()
+            for (i in 0..3) { p.setProperty("trust$i", "${trust[i]}"); p.setProperty("read$i", "${read[i]}"); p.setProperty("hope$i", "${hope[i]}") }
+            file.outputStream().use { p.store(it, "King Pedro bid insight") }
+        } catch (_: Exception) { }
+    }
+
+    fun recordTrust(seat: Int, made: Boolean) { trust[seat] = (trust[seat] + if (made) 0.3 else -0.6).coerceIn(-2.0, 2.0); save() }
+    fun recordHope(seat: Int, made: Boolean) { hope[seat] = (hope[seat] + if (made) 0.02 else -0.04).coerceIn(-0.15, 0.15); save() }
+    /** The declarer's partner learns how dependable that declarer's contracts are (works for a human declarer too). */
+    fun recordRead(declarer: Int, made: Boolean) {
+        val obs = (declarer + 2) % 4
+        read[obs] = (read[obs] * 0.8 + (if (made) 1.0 else 0.0) * 0.2).coerceIn(0.0, 1.0); save()
+    }
+}
+
+// ---------------------------------------------------------------------------
 // 3) AI PLAYER — TIER 1 ENHANCED
 // ---------------------------------------------------------------------------
 class AIPlayer(val seat: Int, val name: String, val voice: Vocabulary,
@@ -304,6 +365,11 @@ class AIPlayer(val seat: Int, val name: String, val voice: Vocabulary,
     val partner get() = (seat + 2) % 4
     val team get() = seat % 2
     var folded = false
+    /** Per-hand bidding state: this hand's faith (0.7..1.3), and whether the bid leaned on partner / hoped for the King. */
+    var faith = 1.0
+    var leaned = false
+    var hoped = false
+    var hopedSuit: Suit? = null
 
     fun say(mood: Mood, vararg args: Any) =
         println("  ${Ansi.PLAYER[seat]}$name${Ansi.RESET}: \"${voice.line(mood, *args)}\"")
@@ -358,35 +424,60 @@ class AIPlayer(val seat: Int, val name: String, val voice: Vocabulary,
     }
 
     /** Estimate hand strength for the best suit; returns (suit, suggested bid).
-     *  ===== TIER 1: Integrated hand-strength + partner signal =====
-     *  [extra] lets the dealer factor in the one card they peeked at.
-     *  Bid = uses PlayerMemory.getBidRecommendation() with hand strength + partner insight */
+     *  The hand is valued honestly. The only luck is this hand's FAITH (+/-30%), which scales how much help this seat
+     *  expects from its partner and how much it hopes for a missing King. With the Ace and 4+ trump but no King, it
+     *  bids on the chance that partner holds the King or the stock hands it over.
+     *  [extra] lets the dealer factor in the one card they peeked at. */
     fun appraise(extra: Card? = null): Pair<Suit, Int> {
         val cards = if (extra != null) hand + extra else hand
-        // Target chance of making the contract before this character will bid it.
-        // The learned bidConfidence (0.5 = neutral) nudges it by up to ±0.10.
         val memory = playerMemoryManager.getMemory(seat)
-        var conf = BidModel.CONFIDENCE.getOrElse(seat) { 0.68 } - (memory.bidConfidence - 0.5) * 0.2
-        if (chaos > 0) conf -= Random.nextDouble() * chaos / 100.0     // gamblers get braver on a whim
+        // The learned bidConfidence (0.5 = neutral) nudges the target chance of making the bid by up to +/-0.10.
+        val conf = BidModel.CONFIDENCE.getOrElse(seat) { 0.68 } - (memory.bidConfidence - 0.5) * 0.2
         val risk = (Math.round((1 - conf).coerceIn(0.15, 0.50) * 20) / 20.0)
-        var bestSuit = Suit.Hearts; var bestBid = 0; var bestMean = -1.0
+        faith = 0.7 + Random.nextDouble() * 0.6
+        leaned = false
+        var bestSuit = Suit.Hearts; var bestBid = 0; var bestMean = -1.0; var bestHoped = false
         for (s in Suit.values()) {
-            val (mean, hasKing) = BidModel.expectedPoints(cards, s, isDealer = extra != null)
+            var (mean, hasKing) = BidModel.expectedPoints(cards, s, isDealer = extra != null)
+            var h = false
+            if (!hasKing) {
+                val t = cards.filter { it.isTrump(s) }
+                if (t.size >= 4 && t.any { it.rank == Rank.Ace && it.suit == s }) {
+                    val withKing = BidModel.meanWithKing(cards, s, extra != null)
+                    val hope = (BidModel.KING_HOPE.getOrElse(seat) { 0.25 } + BidInsight.hope[seat]).coerceIn(0.05, 0.45) * faith
+                    mean += (hope * (withKing - mean)).coerceIn(0.0, 6.0)
+                    h = true
+                }
+            }
             val bid = kotlin.math.floor(mean + BidModel.quantile(hasKing, risk)).toInt()
-            if (bid > bestBid || (bid == bestBid && mean > bestMean)) { bestSuit = s; bestBid = bid; bestMean = mean }
+            if (bid > bestBid || (bid == bestBid && mean > bestMean)) { bestSuit = s; bestBid = bid; bestMean = mean; bestHoped = h }
         }
+        hoped = bestHoped
+        hopedSuit = if (bestHoped) bestSuit else null
         return bestSuit to bestBid
     }
 
-    /** Bid to make now (0 = pass): outbid by only what's needed, jump when overcalling an
-     *  opponent, and never overbid your own partner unless clearly stronger. */
-    fun chooseBid(limit: Int, need: Int, currentDeclarer: Int): Int {
-        if (limit < need) return 0
+    /** Bid to make now (0 = pass).
+     *  PARTNER READ: a partner who already passed has shown weakness (-1). A partner still to speak is trusted for some
+     *  help: the character's trust + what this seat has learned about that partner's past contracts (a human partner
+     *  included), scaled by this hand's faith. Strong hands open bigger; overcalls jump halfway; never overbid your own
+     *  partner unless clearly stronger. */
+    fun chooseBid(limit: Int, need: Int, currentDeclarer: Int, passed: BooleanArray = BooleanArray(4)): Int {
+        var ceil = limit
+        if (passed[partner]) ceil -= 1
+        else if (currentDeclarer != partner) {
+            val readAdj = (BidInsight.read[seat] - 0.5) * 4.0
+            val help = (BidModel.PARTNER_TRUST.getOrElse(seat) { 2 } + BidInsight.trust[seat] + readAdj) * faith
+            ceil += Math.round(help).toInt().coerceAtLeast(0)
+        }
+        ceil = minOf(ceil, HouseRules.maxBid)
+        if (ceil < need) return 0
         if (currentDeclarer >= 0 && currentDeclarer % 2 == team && limit < need + 8) return 0
-        var j = BidModel.JUMP.getOrElse(seat) { 0.3 }
-        if (j < 0) j = Random.nextDouble()
-        if (currentDeclarer >= 0) j = maxOf(j, 0.5)
-        return minOf(HouseRules.maxBid, need + ((limit - need) * j).toInt())
+        val room = ceil - need
+        val jump = if (currentDeclarer >= 0 || room >= 6) room / 2 else 0
+        val bid = minOf(HouseRules.maxBid, need + minOf(jump, room))
+        if (bid > limit) leaned = true                                              // counting on partner for this bid
+        return bid
     }
 
     /**
@@ -590,7 +681,7 @@ class KingPedroEngine(seed: Long? = null) {
                 if (turn == declarer) { turn = (turn + 1) % 4; continue }
                 val lim = limits[turn] ?: p.appraise(if (turn == dealer) peeked else null).also { limits[turn] = it }
                 val minNeeded = maxOf(HouseRules.minBid, highBid + 1)
-                val bid = p.chooseBid(lim.second, minNeeded, declarer)
+                val bid = p.chooseBid(lim.second, minNeeded, declarer, passed)
                 if (bid > 0) {
                     highBid = bid; declarer = turn
                     p.say(Mood.BID, highBid)
@@ -775,6 +866,11 @@ class KingPedroEngine(seed: Long? = null) {
             println("  ${Ansi.RED}✘ ${teamName(bidTeam)} SET — back $highBid (in the hole!)${Ansi.RESET}")
         }
         println("  ${Ansi.BOLD}GAME SCORE → ${teamName(0)}: ${gameScore[0]}   ${teamName(1)}: ${gameScore[1]}   (first to ${HouseRules.winningScore} on a made bid)${Ansi.RESET}")
+
+        // ===== BID INSIGHT: learn from how this contract went =====
+        BidInsight.recordRead(declarer, made)
+        if (decl.leaned) BidInsight.recordTrust(declarer, made)
+        if (decl.hoped && decl.hopedSuit == trump) BidInsight.recordHope(declarer, made)
 
         // ===== TIER 1: Record hand outcome for auto-learning =====
         playerMemory.updateAfterHand(
