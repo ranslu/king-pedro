@@ -2,7 +2,7 @@
   "id": "b834e4b2-4afa-49a0-9e25-4afdfeac5901",
   "v": 1,
   "startedAt": "2026-11-17T20:07:51.912Z",
-  "updatedAt": "2026-11-17T20:09:31.528Z",
+  "updatedAt": "2026-12-19T08:19:55.728Z",
   "finished": false,
   "mode": "device",
   "room": null,
@@ -1691,33 +1691,6 @@
             10,
             40
           ]
-        },
-        {
-          "type": "trickStart",
-          "num": 4,
-          "leader": 1
-        },
-        {
-          "type": "play",
-          "seat": 1,
-          "card": {
-            "suit": "clubs",
-            "rank": 12
-          },
-          "lead": true,
-          "say": null,
-          "speakLead": false
-        },
-        {
-          "type": "play",
-          "seat": 2,
-          "card": {
-            "suit": "clubs",
-            "rank": 4
-          },
-          "lead": false,
-          "say": null,
-          "speakLead": false
         }
       ]
     }
