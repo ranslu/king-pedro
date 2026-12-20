@@ -66,25 +66,82 @@ export function bidFeatures(cards,s,isDealer){
 }
 export function expectedPts(cards,s,isDealer){ const f=bidFeatures(cards,s,isDealer), m=BID_MODEL["K"+f.K];
   return {mean:f.x.reduce((a,v,i)=>a+v*m.w[i],0), K:f.K}; }
-/** Highest bid this seat is willing to make, and in which suit. */
-export function safeBid(p,hand,extra,isDealer){
+// ---- BID MEMORY (same rules as king-pedro-table.html's BidMemory). The table keeps it in the browser;
+// online, each room keeps its own copy in memory for as long as the room is open. Per AI seat it remembers:
+//  adj   : how its own contracts turned out (made = a touch braver, set = a touch more careful)
+//  trust : whether stretching on faith in its partner paid off
+//  read  : how reliable its PARTNER'S contracts have been (0..1, 0.5 = unknown) - includes a human partner
+//  hope  : whether bidding without the King, hoping to find it, paid off
+export function createBidMemory(){
+  const m={adj:[0,0,0,0], hands:[0,0,0,0], trust:[0,0,0,0], read:[0.5,0.5,0.5,0.5], hope:[0,0,0,0]};
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  return {
+    clamp,
+    adj(seat){ return m.adj[seat]; },
+    trust(seat){ return m.trust[seat]; },
+    partnerRead(seat){ return m.read[seat]; },
+    hope(seat){ return m.hope[seat]; },
+    record(seat,made){ m.adj[seat]=clamp(m.adj[seat]+(made?-0.01:0.025),-0.10,0.10); m.hands[seat]++; },
+    recordTrust(seat,made){ m.trust[seat]=clamp(m.trust[seat]+(made?0.3:-0.6),-2,2); },
+    recordHope(seat,made){ m.hope[seat]=clamp(m.hope[seat]+(made?0.02:-0.04),-0.15,0.15); },
+    // the declarer's partner learns how dependable that declarer's bids are (works for a human declarer too)
+    recordRead(declarer,made){ const obs=(declarer+2)%4; m.read[obs]=clamp(m.read[obs]*0.8+(made?1:0)*0.2,0,1); },
+    snapshot(){ return JSON.parse(JSON.stringify(m)); }
+  };
+}
+// a memory with nothing learned, for callers that don't pass one
+const blankMemory=createBidMemory();
+// How much of the missing King each character hopes to find (in partner's hand or in the stock they'll be dealt)
+export const KING_HOPE = [0.30, 0.15, 0.25, 0.25];   // Joe, Grace, Jean, Steve
+/** Highest bid this seat is willing to make, and in which suit. The hand is valued honestly; the only luck is this
+ *  hand's FAITH (+/-30%), which scales trust in the partner and hope for a missing King. */
+export function safeBid(p,hand,extra,isDealer,mem=blankMemory){
+  const seat=p.seat;
   const cards=extra?hand.concat([extra]):hand;
-  let conf=BID_CONFIDENCE[p.seat] ?? 0.72;
-  if(p.chaos>0) conf -= (Math.random()*p.chaos)/100;            // gamblers get braver on a whim
+  const conf=(BID_CONFIDENCE[seat] ?? 0.72)+mem.adj(seat);
+  const faith=0.7+Math.random()*0.6;
   const risk=Math.min(0.50,Math.max(0.15,Math.round((1-conf)*20)/20)).toFixed(2);
-  let best={suit:"hearts",bid:0,mean:-1};
-  for(const s of SUITS){ const e=expectedPts(cards,s,isDealer);
-    const b=Math.floor(e.mean+BID_MODEL["K"+e.K].q[risk]);
-    if(b>best.bid || (b===best.bid && e.mean>best.mean)) best={suit:s,bid:b,mean:e.mean}; }
+  let best={suit:"hearts",bid:0,mean:-1,faith,hoped:false};
+  for(const s of SUITS){
+    const e=expectedPts(cards,s,isDealer); let mean=e.mean, hoped=false;
+    // No King, but the Ace and 4+ trump? Bid on the chance partner holds the King or the stock hands it over.
+    if(e.K===0){
+      const T=cards.filter(c=>isTrump(c,s));
+      if(T.length>=4 && T.some(c=>c.rank===14&&c.suit===s)){
+        const f=bidFeatures(cards,s,isDealer), m1=BID_MODEL.K1;
+        const withKing=f.x.reduce((acc,v,i)=>acc+v*m1.w[i],0);
+        const hope=mem.clamp(KING_HOPE[seat]+mem.hope(seat),0.05,0.45)*faith;
+        mean=e.mean+Math.min(6,Math.max(0,hope*(withKing-e.mean))); hoped=true;
+      }
+    }
+    const b=Math.floor(mean+BID_MODEL["K"+e.K].q[risk]);
+    if(b>best.bid || (b===best.bid && mean>best.mean)) best={suit:s,bid:b,mean,faith,hoped};
+  }
   return best;
 }
-/** AI bid decision: returns the bid to make, or 0 to pass. Opens at the minimum (tested: +2 pts/hand vs jumping). */
-export function aiBid(seat,limit,need,declarer){
-  if(limit.bid<need) return 0;
-  // don't bid over your own partner unless you're clearly stronger
+// How many points of help each character expects from a partner who has not spoken yet
+export const PARTNER_TRUST = [3, 1, 2, 2];   // Joe, Grace, Jean, Steve
+/** AI bid decision: returns the bid to make, or 0 to pass.
+ *  PARTNER READ: a partner who already passed has shown weakness (-1). A partner still to speak is trusted for some help:
+ *  character trust + what this seat has learned about that partner's past contracts, scaled by faith.
+ *  Strong hands open bigger; overcalls jump halfway; never overbid your own partner unless clearly stronger. */
+export function aiBid(seat,limit,need,declarer,passed,mem=blankMemory){
+  const partner=(seat+2)%4; passed=passed||[];
+  let ceil=limit.bid;
+  if(passed[partner]) ceil-=1;
+  else if(declarer!==partner){
+    const read=(mem.partnerRead(seat)-0.5)*4;                       // -2..+2 from partner's track record
+    ceil+=Math.max(0,Math.round((PARTNER_TRUST[seat]+mem.trust(seat)+read)*(limit.faith||1)));
+  }
+  ceil=Math.min(RULES.maxBid,ceil);
+  if(ceil<need) return 0;
   if(declarer>=0 && declarer%2===seat%2 && limit.bid < need+8) return 0;
-  const j = declarer>=0 ? 0.5 : 0;          // when overcalling an opponent, jump to cut the war short
-  return Math.min(RULES.maxBid, need + Math.floor((limit.bid-need)*j));
+  const room=ceil-need; let jump=0;
+  if(declarer>=0) jump=Math.floor(room*0.5);               // overcalling: jump to cut the war short
+  else if(room>=6) jump=Math.floor(room*0.5);              // very strong hand: open big
+  const b=Math.min(RULES.maxBid, need+Math.min(jump,room));
+  if(b>limit.bid) limit.leaned=true;                       // counting on partner for this bid
+  return b;
 }
 export function legalPlays(hand,trick,t){
   if(trick.length===0) return hand.slice();
