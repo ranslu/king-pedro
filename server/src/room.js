@@ -1,6 +1,6 @@
 import {
   RULES, DEFAULT_PLAYERS, isTrump, points, legalPlays, currentWinner,
-  safeBid, aiBid, choosePlay, wantsPass, freshDeck, shuffle, handSort,
+  safeBid, aiBid, createBidMemory, choosePlay, wantsPass, freshDeck, shuffle, handSort,
   smartPlay, aceSignal, cardKey,
 } from "./rules.js";
 
@@ -43,6 +43,7 @@ export class GameRoom {
     this.dealer = 0;
     this.gameScore = [0, 0];
     this.pendingResolvers = new Map(); // seat -> resolve fn
+    this.bidMem = createBidMemory(); // what each AI seat has learned about bidding, kept for as long as this room is open
   }
 
   async fetch(request) {
@@ -210,8 +211,8 @@ export class GameRoom {
           if (answer === "pass") { passed[turn] = true; this.broadcastEvent({ type: "pass", seat: turn }); }
           else { highBid = Math.max(need, Math.min(RULES.maxBid, answer | 0)); declarer = turn; this.broadcastEvent({ type: "bid", seat: turn, bid: highBid }); }
         } else {
-          if (!aiLimit[turn]) aiLimit[turn] = safeBid(this.seatMeta[turn], hands[turn], turn === dealer ? peeked : null, turn === dealer);
-          const b = aiBid(turn, aiLimit[turn], need, declarer);
+          if (!aiLimit[turn]) aiLimit[turn] = safeBid(this.seatMeta[turn], hands[turn], turn === dealer ? peeked : null, turn === dealer, this.bidMem);
+          const b = aiBid(turn, aiLimit[turn], need, declarer, passed, this.bidMem);
           if (b) { highBid = b; declarer = turn; this.broadcastEvent({ type: "bid", seat: turn, bid: highBid }); }
           else { passed[turn] = true; this.broadcastEvent({ type: "pass", seat: turn }); }
           await sleep(450);
@@ -227,7 +228,7 @@ export class GameRoom {
       const handForChoice = (declarer === dealer ? hands[declarer].concat([peeked]) : hands[declarer]).slice();
       trump = await this.needInput(declarer, { needInput: "trump", seat: declarer, hand: handForChoice });
     } else {
-      trump = (aiLimit[declarer] || safeBid(this.seatMeta[declarer], hands[declarer], declarer === dealer ? peeked : null, declarer === dealer)).suit;
+      trump = (aiLimit[declarer] || safeBid(this.seatMeta[declarer], hands[declarer], declarer === dealer ? peeked : null, declarer === dealer, this.bidMem)).suit;
       await sleep(450);
     }
     this.broadcastEvent({ type: "trump", seat: declarer, trump, bid: highBid, bidTeam });
@@ -344,6 +345,11 @@ export class GameRoom {
     if (made) { newScore[0] += handPts[0]; newScore[1] += handPts[1]; }
     else { newScore[bidTeam] -= highBid; newScore[1 - bidTeam] += handPts[1 - bidTeam]; }
     const won = made && newScore[bidTeam] >= RULES.winningScore;
+    const mem = this.bidMem, aiDecl = !this.isHumanControlled(declarer), lim = aiLimit[declarer];
+    if (aiDecl) mem.record(declarer, made);
+    if (aiDecl && lim && lim.leaned) mem.recordTrust(declarer, made);
+    mem.recordRead(declarer, made);
+    if (aiDecl && lim && lim.hoped && lim.suit === trump) mem.recordHope(declarer, made);
     this.broadcastEvent({ type: "handResult", captured: handPts.slice(), made, bidTeam, bid: highBid, gameScore: newScore, won, declarer });
     this.gameScore = newScore;
     this.dealer = (this.dealer + 1) % 4;
