@@ -226,6 +226,17 @@
     }
   }
 
+  /* ---- watch mode (no human seated): all four hands are face up, so keep them small and stack the
+     side hands in rows of four. Full-size side hands ran into each other and hid the trick. Keep this
+     after the media queries so it wins on phones too. ---- */
+  body:not(.hasHuman) .seat .card{ --w:clamp(30px, min(11vw,5.6vh), 60px); }
+  body:not(.hasHuman) .trick .card{ --w:clamp(28px, min(9.6vw,5vh), 52px); }
+  body:not(.hasHuman) .trick.crowded .card{ --w:clamp(24px, min(7vw,3.8vh), 40px) !important; }
+  body:not(.hasHuman) .seat.west .hand, body:not(.hasHuman) .seat.east .hand{
+    --w:clamp(26px, min(9.4vw,4.8vh), 52px);
+    display:grid; grid-template-columns:repeat(4, calc(var(--w) * .55)); row-gap:3px; padding-right:calc(var(--w) * .45); }
+  body:not(.hasHuman) .seat.west .hand .card, body:not(.hasHuman) .seat.east .hand .card{ margin-left:0; --w:clamp(26px, min(9.4vw,4.8vh), 52px); }
+
   /* ---- speech bubbles ---- */
   .bubble{
     position:absolute; max-width:clamp(120px,20vw,210px);
@@ -1510,7 +1521,9 @@ function renderHands(dealIn){
 function renderTrick(){
   const wrap=el("trick"); wrap.innerHTML="";
   // place each played card near its seat, offset toward center
-  const pos={0:[50,86],1:[14,50],2:[50,14],3:[86,50]};
+  // watch mode: pull the trick into the middle, clear of the face-up hands
+  const pos=State.human.some(Boolean) ? {0:[50,86],1:[14,50],2:[50,14],3:[86,50]}
+                                      : {0:[50,70],1:[37,51],2:[50,33],3:[63,51]};
   // Extra cards a player throws on the first trick fan out beside their played card so everyone can see them.
   const dir={0:1,1:1,2:1,3:-1}, count={};
   wrap.classList.toggle("crowded", State.trick.some(e=>e.buried));
