@@ -246,6 +246,17 @@
     display:grid; grid-template-columns:repeat(4, calc(var(--w) * .55)); row-gap:3px; padding-right:calc(var(--w) * .45); }
   body:not(.hasHuman) .seat.west .hand .card, body:not(.hasHuman) .seat.east .hand .card{ margin-left:0; --w:clamp(26px, min(9.4vw,4.8vh), 52px); }
 
+  /* ---- trick review ---- */
+  .trSheet{ width:min(94%,420px); max-height:92%; overflow-y:auto; padding:.7rem .8rem; cursor:pointer; }
+  .trSheet h3{ margin:0 0 .3rem; font-family:Cinzel,serif; font-size:.95rem; text-align:center; }
+  .trRow{ padding:.35rem 0; border-top:1px solid rgba(0,0,0,.14); }
+  .trHead{ font-size:.74rem; margin-bottom:.25rem; }
+  .trCards{ display:flex; flex-wrap:wrap; gap:.35rem; }
+  .trPlay{ display:flex; flex-direction:column; align-items:center; font-size:.62rem; gap:2px; }
+  .trSheet .card{ --w:40px !important; }
+  .trPlay.win b{ background:#2f7d45; color:#fff; border-radius:6px; padding:0 .3rem; }
+  .trHint{ margin:.4rem 0 0; text-align:center; font-size:.68rem; opacity:.65; }
+
   /* ---- speech bubbles ---- */
   .bubble{
     position:absolute; max-width:clamp(120px,20vw,210px);
@@ -497,8 +508,16 @@
     <button id="stepBtn" class="ghost">Step ▸</button>
     <button id="autoBtn">Auto ▶</button>
     <button id="badBtn" class="ghost" title="Report a bad AI play">⚑ Bad play</button>
+    <button id="trickBtn" class="ghost" title="Review every trick on/off" aria-pressed="false">☰ Tricks</button>
     <button id="voiceBtn" class="ghost" title="Spoken voices on/off" aria-pressed="false"><span class="vIcon">🔇</span><span class="vText"> Voices</span></button>
     <label>Speed <input type="range" id="speed" min="1" max="10" value="6"></label>
+  </div>
+
+  <div class="overlay" id="trickOverlay">
+    <div class="sheet trSheet">
+      <div id="trickList"></div>
+      <p class="trHint">Tap anywhere to close</p>
+    </div>
   </div>
 
   <div class="overlay" id="modeOverlay">
@@ -1611,8 +1630,55 @@ function simpleText(mood,arg){
 function actionSpeak(seat,mood,arg){ return State.human[seat] ? simpleText(mood,arg) : speak(seat,mood,arg); }
 
 // ---- consume one event ----
+// ---- TRICK REVIEW: a panel switch that lists every trick of the hand; tap the screen to switch it off ----
+const TrickReview={
+  wasAuto:false,
+  isOpen(){ return el("trickOverlay").classList.contains("show"); },
+  // the hand being played, or the one just finished if the new deal has no cards on the table yet
+  hand(){
+    const hands=(GameRec.cur && GameRec.cur.hands)||[];
+    for(let i=hands.length-1;i>=0;i--) if(hands[i].events.some(e=>e.type==="play")) return { no:i+1, events:hands[i].events };
+    return null;
+  },
+  render(){
+    const box=el("trickList"); box.innerHTML="";
+    const add=(parent,tag,cls,html)=>{ const n=document.createElement(tag); if(cls) n.className=cls; if(html!=null) n.innerHTML=html; parent.appendChild(n); return n; };
+    const h=this.hand();
+    if(!h){ add(box,"h3",null,"No tricks played yet"); return; }
+    let trump=null; const tricks=[]; let t=null;
+    for(const e of h.events){
+      if(e.type==="trump") trump=e.trump;
+      else if(e.type==="trickStart"){ t={num:e.num,plays:[],winner:null,points:0}; tricks.push(t); }
+      else if(e.type==="play" && t) t.plays.push(e);
+      else if(e.type==="trickEnd" && t){ t.winner=e.winner; t.winCard=e.winCard; t.points=e.points; }
+    }
+    add(box,"h3",null,`Hand ${h.no} tricks`+(trump?` · Trump ${SUIT_SYM[trump]}`:""));
+    for(const tr of tricks){
+      if(!tr.plays.length) continue;
+      const row=add(box,"div","trRow");
+      add(row,"div","trHead",`<b>Trick ${tr.num}</b> · `+(tr.winner==null?"still being played":`${PLAYERS[tr.winner].name} takes it (+${tr.points})`));
+      const cards=add(row,"div","trCards");
+      for(const pl of tr.plays){
+        const won=tr.winCard && pl.card.suit===tr.winCard.suit && pl.card.rank===tr.winCard.rank;
+        const cell=add(cards,"div","trPlay"+(won?" win":""));
+        cell.appendChild(cardEl(pl.card,trump));
+        add(cell,"b",null,PLAYERS[pl.seat].name);
+      }
+    }
+  },
+  open(){
+    this.wasAuto=!!State.auto; if(this.wasAuto) stopAuto();
+    this.render(); el("trickOverlay").classList.add("show"); el("trickBtn").setAttribute("aria-pressed","true");
+  },
+  close(){
+    el("trickOverlay").classList.remove("show"); el("trickBtn").setAttribute("aria-pressed","false");
+    if(this.wasAuto){ this.wasAuto=false; if(!State.auto && !State.onlineMode && !State.gameOver) startAuto(); }
+  },
+  toggle(){ this.isOpen()?this.close():this.open(); }
+};
 function applyEvent(e){
   GameRec.onEvent(e);
+  if(TrickReview.isOpen()) TrickReview.render();
   switch(e.type){
     case "deal": {
       BadPlay.onDeal(e);
@@ -2024,6 +2090,9 @@ const BadPlay = {
   }
 };
 el("badBtn").onclick=()=>BadPlay.open();
+el("trickBtn").onclick=()=>TrickReview.toggle();
+el("trickOverlay").addEventListener("click",()=>TrickReview.close());
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && TrickReview.isOpen()) TrickReview.close(); });
 // safety exits so the report sheet can never trap the game: tap the dark backdrop or press Esc
 el("badOverlay").addEventListener("click",e=>{ if(e.target===el("badOverlay")) BadPlay.close(); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && el("badOverlay").classList.contains("show")) BadPlay.close(); });
