@@ -2,7 +2,7 @@
   "id": "83f00869-551f-43cb-ba1d-96d996bd930e",
   "v": 1,
   "startedAt": "2026-11-25T01:45:16.443Z",
-  "updatedAt": "2026-11-25T01:57:32.359Z",
+  "updatedAt": "2026-12-27T06:42:22.436Z",
   "finished": false,
   "mode": "device",
   "room": null,
@@ -7819,22 +7819,6 @@
             0,
             40
           ]
-        },
-        {
-          "type": "trickStart",
-          "num": 2,
-          "leader": 3
-        },
-        {
-          "type": "play",
-          "seat": 3,
-          "card": {
-            "suit": "clubs",
-            "rank": 4
-          },
-          "lead": true,
-          "say": null,
-          "speakLead": true
         }
       ]
     }
