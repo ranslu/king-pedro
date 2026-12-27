@@ -6,7 +6,7 @@ import {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Redact a hand-bearing event so a given seat only ever sees its own cards.
+// Redact an event so a given seat only ever sees its own cards (and only its own team's trump pass).
 // Other seats' cards become empty placeholder objects — the client only
 // needs the array length (to draw the right number of card backs).
 function redactForSeat(event, viewerSeat) {
@@ -16,6 +16,11 @@ function redactForSeat(event, viewerSeat) {
       hands: event.hands.map((h, s) => (s === viewerSeat ? h : h.map(() => ({})))),
       peeked: viewerSeat === event.dealer ? event.peeked : null,
     };
+  }
+  // The trump pass is secret: only the two partners learn of it. Everyone else (opponents and
+  // spectators) gets exactly the event a plain fold sends, with no cards, count or partner named.
+  if (event.type === "passt" && viewerSeat !== event.seat && viewerSeat !== event.partner) {
+    return { type: "fold", seat: event.seat };
   }
   if (event.type === "deal2" || event.type === "settle") {
     return { ...event, hands: event.hands.map((h, s) => (s === viewerSeat ? h : h.map(() => ({})))) };
@@ -247,7 +252,8 @@ export class GameRoom {
       hands[s] = nh;
     }
     const folded = [false, false, false, false];
-    // public information for the look-ahead AI: cards seen in play, and trumps passed openly to a partner
+    // public information for the look-ahead AI: cards seen in play. The trump pass is secret, so passed
+    // trumps are NOT added here and no seat counts them as known.
     const knownIn = [new Set(), new Set(), new Set(), new Set()], seen = new Set();
     for (let s = 0; s < 4; s++) {
       const tr = hands[s].filter((c) => isTrump(c, trump));
@@ -263,7 +269,6 @@ export class GameRoom {
           if (!folded[partner]) {
             this.broadcastEvent({ type: "passt", seat: s, partner, cards: tr.slice() });
             hands[partner] = hands[partner].concat(tr);
-            for (const c of tr) knownIn[partner].add(cardKey(c));
             for (let n = 0; n < tr.length; n++) {
               const toss = minByLocal(hands[partner].filter((c) => points(c, trump) === 0), (c) => powerLocal(c, trump))
                 || minByLocal(hands[partner], (c) => points(c, trump));

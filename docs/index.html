@@ -1090,8 +1090,8 @@ function aiBid(seat,limit,need,declarer,passed){
 // ============================================================
 //  SMART CARD PLAY (look-ahead). For each card it could play, the AI
 //  imagines 60 possible layouts of the hidden cards (built ONLY from what a
-//  real player can know: its own hand, cards already played or surrendered,
-//  and trump passed openly to a partner), plays each layout out to the end
+//  real player can know: its own hand and cards already played or surrendered;
+//  the trump pass between partners is secret), plays each layout out to the end
 //  of the hand, and keeps the card with the best average game-score result.
 //  Tested over thousands of simulated hands against the previous AI.
 // ============================================================
@@ -1363,7 +1363,8 @@ function* playHand(dealer,gameScore){
   }
   // fold / pass-to-partner
   const folded=[false,false,false,false];
-  // public knowledge for the AI: cards everyone has seen, and trump passed openly to a partner
+  // public knowledge for the AI: cards everyone has seen. The trump pass is secret (opponents only see a fold),
+  // so passed trump are NOT added here: no seat may count them as known.
   const knownIn=[new Set(),new Set(),new Set(),new Set()], seen=new Set();
   for(let s=0;s<4;s++){
     const tr=hands[s].filter(c=>isTrump(c,trump));
@@ -1379,7 +1380,6 @@ function* playHand(dealer,gameScore){
         if(!folded[partner]){
           yield {type:"passt",seat:s,partner,cards:tr.slice()};
           hands[partner]=hands[partner].concat(tr);
-          for(const c of tr) knownIn[partner].add(cardKey(c));
           for(let n=0;n<tr.length;n++){
             const toss=minBy(hands[partner].filter(c=>points(c,trump)===0),c=>power(c,trump,trump))
                     || minBy(hands[partner],c=>points(c,trump));
@@ -1676,8 +1676,15 @@ const TrickReview={
   },
   toggle(){ this.isOpen()?this.close():this.open(); }
 };
+/** Who may see a trump pass: only the passing partnership. Online the server already sends the pass to the
+ *  two partners alone (opponents get a plain fold); on one device it is shown only when every human seated
+ *  is on the passing team (watch mode with no humans shows everything). */
+function seesTrumpPass(seat){
+  if(State.onlineMode) return true;
+  return !State.human.some((h,i)=>h && i%2!==seat%2);
+}
 function applyEvent(e){
-  GameRec.onEvent(e);
+  if(!e.fromPass) GameRec.onEvent(e);
   if(TrickReview.isOpen()) TrickReview.render();
   switch(e.type){
     case "deal": {
@@ -1711,8 +1718,10 @@ function applyEvent(e){
       State.hands=e.hands.map(h=>h.slice()); State.folded=e.folded.slice(); renderAll(false);
       ticker(`Hands trimmed to six (all trumps kept).`); break;
     case "fold": State.folded[e.seat]=true; State.hands[e.seat]=[]; bubble(e.seat,actionSpeak(e.seat,"fold"));
-      ticker(`${PLAYERS[e.seat].name} has no trump — folds.`); renderAll(false); break;
+      ticker(`${PLAYERS[e.seat].name} folds.`); renderAll(false); break;
     case "passt":
+      // the trump pass is secret: anyone not on the passing team sees exactly what a plain fold shows
+      if(!seesTrumpPass(e.seat)){ applyEvent({type:"fold",seat:e.seat,fromPass:true}); break; }
       bubble(e.seat,actionSpeak(e.seat,"passt",e.cards.map(cardStr).join(" ")));
       ticker(`${PLAYERS[e.seat].name} passes ${e.cards.map(cardStr).join(" ")} to ${PLAYERS[e.partner].name}, then folds.`);
       break;
