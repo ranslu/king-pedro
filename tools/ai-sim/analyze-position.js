@@ -14,7 +14,7 @@ for(const e of ev){
   if(e.type==="trump") st={trump:e.trump,declarer:e.seat,bid:e.bid,bidTeam:e.seat%2,aceGone:false,handPts:[0,0],
     seen:new Set(),knownIn:[new Set(),new Set(),new Set(),new Set()],folded:[false,false,false,false]};
   if(!st) continue;
-  if(e.type==="passt") for(const c of e.cards) st.knownIn[e.partner].add(key(c));
+  // the trump pass is secret, so passed trump are never public knowledge (nothing to add for "passt")
   if(e.type==="settle"){ st.hands=e.hands.map(h=>h.slice()); st.folded=(e.folded||st.folded).slice(); }
   if(e.type==="trickStart"){ tn=e.num; st.tn=tn; st.leader=e.leader; st.trick=[]; }
   if(e.type==="surrender"){ for(const c of e.cards) st.seen.add(key(c)); st.folded[e.seat]=true; st.hands[e.seat]=[]; }

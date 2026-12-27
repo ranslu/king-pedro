@@ -164,7 +164,6 @@ function playDealt(cfg){
       const partner=(s+2)%4;
       if(!folded[partner]){
         hands[partner]=hands[partner].concat(tr);
-        for(const c of tr) knownIn[partner].add(key(c));
         for(let n=0;n<tr.length;n++){
           const toss=minBy(hands[partner].filter(c=>points(c,trump)===0),c=>power(c,trump,trump))
                   || minBy(hands[partner],c=>points(c,trump));

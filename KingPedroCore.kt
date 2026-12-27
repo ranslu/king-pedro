@@ -12,7 +12,7 @@
 //     below the natural 5 of trump, and follows like a trump
 //   • Discard phase: reduce to 6 cards keeping trumps; NO draw from a stock.
 //       - 0 trumps  -> fold (sit the hand out)
-//       - 1-2 trumps -> may pass those trumps to your partner, then fold;
+//       - 1-2 trumps -> may pass those trumps to your partner (secretly), then fold;
 //         the partner takes them and discards the same number of non-scoring cards
 //       - >6 trumps  -> drop non-scoring trumps (the 2 still scores if tossed)
 //   • 6 tricks; declarer leads first; you may ALWAYS play a trump, otherwise
@@ -88,6 +88,11 @@ object Ansi {
     val GREY get() = c("90")
     val PLAYER = listOf(c("91"), c("94"), c("93"), c("92"))   // red, blue, yellow, green
 }
+
+/** A note only one partnership may see (e.g. the secret trump pass). The console shows every hand, like the
+ *  table's watch mode, so it is printed tagged; a seated client must show it to that team alone. */
+fun teamOnly(team: Int, text: String) =
+    println("  ${Ansi.GREY}[team ${team} only] $text${Ansi.RESET}")
 
 fun header(text: String) =
     println("\n${Ansi.CYAN}${Ansi.BOLD}══════ $text ══════${Ansi.RESET}")
@@ -744,7 +749,10 @@ class KingPedroEngine(seed: Long? = null) {
                     p.wantsToPassAndFold(trump, p.seat == declarer) -> {
                     val partner = players[p.partner]
                     if (!partner.folded) {                  // pass trump(s), then fold
-                        p.say(Mood.PASS_TRUMP, trumps.joinToString(" "))
+                        // The pass is SECRET: the table only hears a plain fold (no cards, count or
+                        // partner bark). Only the partnership is told; opponents never count these cards.
+                        p.say(Mood.FOLD)
+                        teamOnly(p.seat % 2, "${p.name} slipped ${trumps.joinToString(" ")} to ${partner.name}")
                         partner.hand.addAll(trumps)
                         // partner discards an equal number of non-scoring cards to stay at 6
                         repeat(trumps.size) {
@@ -753,7 +761,6 @@ class KingPedroEngine(seed: Long? = null) {
                                 ?: partner.hand.minByOrNull { it.points(trump) }
                             if (toss != null) partner.hand.remove(toss)
                         }
-                        partner.say(Mood.FEED_PARTNER)
                         p.folded = true; p.hand.clear()
                     }
                 }
