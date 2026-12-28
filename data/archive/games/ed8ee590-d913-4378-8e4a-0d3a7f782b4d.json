@@ -2,7 +2,7 @@
   "id": "ed8ee590-d913-4378-8e4a-0d3a7f782b4d",
   "v": 1,
   "startedAt": "2026-11-29T03:40:34.230Z",
-  "updatedAt": "2026-11-29T03:41:27.582Z",
+  "updatedAt": "2026-12-28T01:46:07.483Z",
   "finished": false,
   "mode": "device",
   "room": null,
@@ -811,22 +811,6 @@
             5,
             43
           ]
-        },
-        {
-          "type": "trickStart",
-          "num": 5,
-          "leader": 3
-        },
-        {
-          "type": "play",
-          "seat": 3,
-          "card": {
-            "suit": "diamonds",
-            "rank": 9
-          },
-          "lead": true,
-          "say": null,
-          "speakLead": false
         }
       ]
     }
