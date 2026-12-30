@@ -329,7 +329,7 @@
 
   .banner{
     position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.9);
-    z-index:60; background:linear-gradient(180deg,#fbf4e1,#e9dcbb); color:#2a2010;
+    z-index:90; background:linear-gradient(180deg,#fbf4e1,#e9dcbb); color:#2a2010;
     border:2px solid var(--brass); border-radius:16px; padding:1.1rem 1.6rem; text-align:center;
     box-shadow:0 20px 50px rgba(0,0,0,.6); opacity:0; pointer-events:none; transition:opacity .3s, transform .3s;
     font-family:Cinzel,serif;
@@ -337,6 +337,9 @@
   .banner.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
   .banner h2{ font-size:1.2rem; margin-bottom:.2rem; }
   .banner p{ font-family:Georgia,serif; font-size:.82rem; }
+  .banner .tapHint{ margin-top:.55rem; font-size:.74rem; font-style:italic; opacity:.7; }
+  #scoreTap{ position:fixed; inset:0; z-index:200; display:none; cursor:pointer; }
+  #scoreTap.show{ display:block; }
 
   @media (max-width:640px){
     .rail .col{ min-width:84px; padding:.3rem .5rem; }
@@ -501,7 +504,8 @@
   </div>
 
   <div class="ticker" id="ticker">Press <b>New game</b> to deal.</div>
-  <div class="banner" id="banner"></div>
+  <div class="banner" id="banner" role="status"></div>
+  <div id="scoreTap"></div>
 
   <div class="controls">
     <button id="newBtn">New game</button>
@@ -1603,8 +1607,24 @@ function bubble(seat,text){
   bubbleTimers[seat]=setTimeout(()=>b.classList.remove("show"), Math.max(1400, baseDelay()*2.2));
 }
 function ticker(t){ el("ticker").innerHTML=t; }
-function banner(title,sub){ const b=el("banner"); b.innerHTML=`<h2>${title}</h2><p>${sub}</p>`; b.classList.add("show");
-  setTimeout(()=>b.classList.remove("show"), Math.max(1800,baseDelay()*3)); }
+// ---- SCORE CARD: the end-of-hand score stays up, and the game waits, until the screen is tapped ----
+const ScoreCard={
+  up:false, next:null, shownAt:0, queue:[],
+  show(title,sub,next){
+    this.up=true; this.next=next||null; this.shownAt=Date.now();
+    const b=el("banner"); b.innerHTML=`<h2>${title}</h2><p>${sub}</p><p class="tapHint">Tap the screen to continue</p>`;
+    b.classList.add("show"); el("scoreTap").classList.add("show");
+  },
+  hide(){ this.up=false; this.next=null; el("banner").classList.remove("show"); el("scoreTap").classList.remove("show"); },
+  reset(){ this.hide(); this.queue=[]; },
+  tap(){
+    if(!this.up || Date.now()-this.shownAt<400) return;   // ignore a tap meant for the last card
+    const next=this.next; this.hide();
+    if(next){ next(); return; }                            // e.g. the winner card after the last score
+    while(this.queue.length && !this.up) onServerMessage(this.queue.shift());   // online: catch up
+    if(!this.up && State.auto && !State.onlineMode) tick();
+  }
+};
 
 function baseDelay(){ const s=+el("speed").value; return 1150 - s*100; } // 1050..150ms
 
@@ -1753,9 +1773,9 @@ function applyEvent(e){
     case "handResult":
       State.gameScore=e.gameScore.slice(); renderRail();
       if(e.made){ bubble(e.declarer,actionSpeak(e.declarer,"made"));
-        banner(`${TEAM_NAME(e.bidTeam)} made ${e.bid}`,`Captured ${e.captured[0]}–${e.captured[1]}. Score ${State.gameScore[0]}–${State.gameScore[1]}.`); }
+        ScoreCard.show(`${TEAM_NAME(e.bidTeam)} made ${e.bid}`,`Captured ${e.captured[0]}–${e.captured[1]}. Score ${State.gameScore[0]}–${State.gameScore[1]}.`); }
       else { bubble(e.declarer,actionSpeak(e.declarer,"set"));
-        banner(`${TEAM_NAME(e.bidTeam)} set!`,`Back ${e.bid}. Score ${State.gameScore[0]}–${State.gameScore[1]}.`); }
+        ScoreCard.show(`${TEAM_NAME(e.bidTeam)} set!`,`Back ${e.bid}. Score ${State.gameScore[0]}–${State.gameScore[1]}.`); }
       { const partner=(e.declarer+2)%4;
         if(e.made) maybeSay(partner,"praise",0.6);
         else {
@@ -1764,10 +1784,10 @@ function applyEvent(e){
         } }
       if(e.won){ const losers=[(e.bidTeam+1)%2,(e.bidTeam+1)%2+2].filter(isAI);
         if(losers.length) setTimeout(()=>maybeSay(losers[0],"loss"), baseDelay()*1.5); }
-      if(e.won){ State.gameOver=true; setTimeout(()=>{
+      if(e.won){ State.gameOver=true; ScoreCard.next=()=>{
         bubble(e.declarer,actionSpeak(e.declarer,"gg"));
-        banner(`🏆 ${TEAM_NAME(e.bidTeam)} win!`,`${State.gameScore[e.bidTeam]} points — first past ${RULES.winningScore} on a made bid.`);
-      }, baseDelay()); }
+        ScoreCard.show(`🏆 ${TEAM_NAME(e.bidTeam)} win!`,`${State.gameScore[e.bidTeam]} points — first past ${RULES.winningScore} on a made bid.`);
+      }; }
       State.dealer=(State.dealer+1)%4;
       break;
   }
@@ -1846,7 +1866,7 @@ function hideDecision(){ clearTimeout(State.idleTimer); el("decision").classList
 // ---- step / auto: drive the generator one yielded item at a time ----
 function ensureGen(){ if(!State.gen && !State.gameOver){ State.gen=playHand(State.dealer,State.gameScore); } }
 function step(){
-  if(State.onlineMode || State.paused) return; // online games are driven entirely by server messages
+  if(State.onlineMode || State.paused || ScoreCard.up) return; // online games are driven entirely by server messages
   for(;;){
     if(State.gameOver && !State.gen){ stopAuto(); return; }
     ensureGen();
@@ -1875,10 +1895,10 @@ function resumeAfterHuman(value){
 function startAuto(){ State.auto=true; el("autoBtn").textContent="Pause ❚❚"; tick(); }
 function stopAuto(){ State.auto=false; el("autoBtn").textContent="Auto ▶"; clearTimeout(State.timer); }
 function tick(){
-  if(!State.auto || State.paused) return;
+  if(!State.auto || State.paused || ScoreCard.up) return;
   State.holding=false;
   step();
-  if(State.paused) return;
+  if(State.paused || ScoreCard.up) return;   // the score card's tap starts play again
   let d=baseDelay();
   const last=State.lastEvent;
   if(last && last.type==="trickEnd" && State.trick.some(t=>t.buried)){   // let everyone see first-trick throws
@@ -1886,7 +1906,7 @@ function tick(){
     ticker(el("ticker").innerHTML+` <small>(tap the table to continue)</small>`);
   }
   if(last){ if(last.type==="trickEnd"||last.type==="trump"||last.type==="deal2"||last.type==="settle") d*=1.5;
-            if(last.type==="handResult") d*=2.4; if(last.type==="play"&&last.buried) d*=1.2; }
+            if(last.type==="play"&&last.buried) d*=1.2; }
   if(State.gameOver && !State.gen){ stopAuto(); return; }
   State.timer=setTimeout(tick,d);
 }
@@ -2163,6 +2183,9 @@ el("felt").addEventListener("click",()=>{
   if(State.holding && State.auto && !State.paused){ State.holding=false; clearTimeout(State.timer); tick(); }
 });
 
+el("scoreTap").addEventListener("click",()=>ScoreCard.tap());
+document.addEventListener("keydown",e=>{ if(ScoreCard.up && ["Enter"," ","Escape"].includes(e.key)){ e.preventDefault(); ScoreCard.tap(); } });
+
 function newGame(){
   GameRec.start();
   stopAuto();
@@ -2175,7 +2198,7 @@ function newGame(){
     : (State.human.some(Boolean) ? State.human.slice() : [true,true,true,true]);
   hideDecision(); el("revealGate").classList.remove("show");
   renderAll(false); ticker("New game — press <b>Step ▸</b> or <b>Auto ▶</b> to begin.");
-  el("banner").classList.remove("show");
+  ScoreCard.reset();
 }
 
 // ---- setup sheet: choose which seats are human ----
@@ -2239,6 +2262,19 @@ function applySetupSelections(){
 // ---- online mode: connect to the Cloudflare Worker room server ----
 function wsUrlFor(code){ return SERVER_URL.replace(/^http/,"ws") + "/room/" + code; }
 
+function onServerMessage(msg){
+  if(msg.type==="welcome"){ State.isHost=msg.isHost; }
+  else if(msg.type==="roster"){
+    State.isHost=msg.isHost; State.mySeat=msg.yourSeat;
+    State.human = msg.roster.map(r=>r.claimed);
+    msg.roster.forEach(r=>{ PLAYERS[r.seat].name=cleanName(r.name)||PLAYERS[r.seat].name; PLAYERS[r.seat].tag=cleanName(r.tag); });
+    renderLobbyRoster(msg.roster, msg.isHost);
+    if(msg.started){ State.onlineMode=true; closeOnline(); beginOnlineGame(); }
+  }
+  else if(msg.type==="event"){ applyEvent(msg.event); }
+  else if(msg.type==="needInput"){ showDecision(msg); }
+  else if(msg.type==="error"){ ticker(`<b>Server:</b> ${msg.message}`); }
+}
 function connectToRoom(code, asHost){
   State.roomCode=code;
   const ws = new WebSocket(wsUrlFor(code));
@@ -2246,17 +2282,8 @@ function connectToRoom(code, asHost){
   ws.onopen=()=>{ showLobbyStage(); el("lobbyCode").textContent=code; };
   ws.onmessage=(ev)=>{
     let msg; try{ msg=JSON.parse(ev.data); } catch { return; }
-    if(msg.type==="welcome"){ State.isHost=msg.isHost; }
-    else if(msg.type==="roster"){
-      State.isHost=msg.isHost; State.mySeat=msg.yourSeat;
-      State.human = msg.roster.map(r=>r.claimed);
-      msg.roster.forEach(r=>{ PLAYERS[r.seat].name=cleanName(r.name)||PLAYERS[r.seat].name; PLAYERS[r.seat].tag=cleanName(r.tag); });
-      renderLobbyRoster(msg.roster, msg.isHost);
-      if(msg.started){ State.onlineMode=true; closeOnline(); beginOnlineGame(); }
-    }
-    else if(msg.type==="event"){ applyEvent(msg.event); }
-    else if(msg.type==="needInput"){ showDecision(msg); }
-    else if(msg.type==="error"){ ticker(`<b>Server:</b> ${msg.message}`); }
+    if(State.ws!==ws) return;
+    if(ScoreCard.up) ScoreCard.queue.push(msg); else onServerMessage(msg);
   };
   ws.onclose=()=>{ if(!State.onlineMode) { el("onlineError").style.display="block"; el("onlineError").textContent="Connection lost. Try again."; } };
   ws.onerror=()=>{};
@@ -2299,7 +2326,7 @@ function beginOnlineGame(){
   State.hands=[[],[],[],[]]; State.trump=null; State.bid=null; State.declarer=-1; State.seatBids=[null,null,null,null];
   State.folded=[false,false,false,false]; hideDecision(); el("revealGate").classList.remove("show");
   setLocalControlsVisible(false);
-  renderAll(false); ticker("Online game starting…"); el("banner").classList.remove("show");
+  renderAll(false); ticker("Online game starting…"); ScoreCard.hide();
 }
 async function createRoom(){
   el("onlineError").style.display="none";
@@ -2323,6 +2350,7 @@ function joinRoom(){
 function openModeSelect(){
   stopAuto();
   if(State.ws){ try{State.ws.close();}catch{} State.ws=null; }
+  ScoreCard.reset();
   State.onlineMode=false; State.mySeat=-1; State.isHost=false;
   setLocalControlsVisible(true);
   el("onlineJoinStage").style.display="block"; el("onlineLobbyStage").style.display="none";
