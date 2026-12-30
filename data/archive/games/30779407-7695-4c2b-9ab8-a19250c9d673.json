@@ -1,0 +1,604 @@
+{
+  "id": "30779407-7695-4c2b-9ab8-a19250c9d673",
+  "v": 1,
+  "startedAt": "2026-12-29T21:44:02.543Z",
+  "updatedAt": "2026-12-29T22:17:35.541Z",
+  "finished": false,
+  "mode": "device",
+  "room": null,
+  "players": [
+    "Randy",
+    "Grace",
+    "Jean",
+    "Steve"
+  ],
+  "humanSeats": [
+    true,
+    false,
+    false,
+    false
+  ],
+  "hands": [
+    {
+      "events": [
+        {
+          "type": "deal",
+          "hands": [
+            [
+              {
+                "suit": "hearts",
+                "rank": 7
+              },
+              {
+                "suit": "diamonds",
+                "rank": 5
+              },
+              {
+                "suit": "diamonds",
+                "rank": 6
+              },
+              {
+                "suit": "clubs",
+                "rank": 2
+              },
+              {
+                "suit": "clubs",
+                "rank": 4
+              },
+              {
+                "suit": "clubs",
+                "rank": 11
+              },
+              {
+                "suit": "clubs",
+                "rank": 12
+              },
+              {
+                "suit": "spades",
+                "rank": 2
+              },
+              {
+                "suit": "spades",
+                "rank": 5
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 4
+              },
+              {
+                "suit": "hearts",
+                "rank": 13
+              },
+              {
+                "suit": "diamonds",
+                "rank": 3
+              },
+              {
+                "suit": "diamonds",
+                "rank": 7
+              },
+              {
+                "suit": "clubs",
+                "rank": 5
+              },
+              {
+                "suit": "clubs",
+                "rank": 14
+              },
+              {
+                "suit": "spades",
+                "rank": 7
+              },
+              {
+                "suit": "spades",
+                "rank": 9
+              },
+              {
+                "suit": "spades",
+                "rank": 10
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 2
+              },
+              {
+                "suit": "hearts",
+                "rank": 5
+              },
+              {
+                "suit": "diamonds",
+                "rank": 9
+              },
+              {
+                "suit": "clubs",
+                "rank": 3
+              },
+              {
+                "suit": "clubs",
+                "rank": 7
+              },
+              {
+                "suit": "clubs",
+                "rank": 8
+              },
+              {
+                "suit": "clubs",
+                "rank": 9
+              },
+              {
+                "suit": "spades",
+                "rank": 3
+              },
+              {
+                "suit": "spades",
+                "rank": 6
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 10
+              },
+              {
+                "suit": "hearts",
+                "rank": 14
+              },
+              {
+                "suit": "diamonds",
+                "rank": 2
+              },
+              {
+                "suit": "diamonds",
+                "rank": 4
+              },
+              {
+                "suit": "diamonds",
+                "rank": 8
+              },
+              {
+                "suit": "diamonds",
+                "rank": 10
+              },
+              {
+                "suit": "diamonds",
+                "rank": 12
+              },
+              {
+                "suit": "diamonds",
+                "rank": 13
+              },
+              {
+                "suit": "spades",
+                "rank": 4
+              }
+            ]
+          ],
+          "dealer": 2,
+          "peeked": {
+            "suit": "clubs",
+            "rank": 13
+          }
+        },
+        {
+          "type": "bid",
+          "seat": 3,
+          "bid": 42
+        },
+        {
+          "type": "bid",
+          "seat": 0,
+          "bid": 43
+        },
+        {
+          "type": "pass",
+          "seat": 1
+        },
+        {
+          "type": "pass",
+          "seat": 2
+        },
+        {
+          "type": "bid",
+          "seat": 3,
+          "bid": 48
+        },
+        {
+          "type": "bid",
+          "seat": 0,
+          "bid": 49
+        },
+        {
+          "type": "bid",
+          "seat": 3,
+          "bid": 51
+        },
+        {
+          "type": "pass",
+          "seat": 0
+        },
+        {
+          "type": "trump",
+          "seat": 3,
+          "trump": "diamonds",
+          "bid": 51,
+          "bidTeam": 1
+        },
+        {
+          "type": "deal2",
+          "hands": [
+            [
+              {
+                "suit": "hearts",
+                "rank": 6
+              },
+              {
+                "suit": "hearts",
+                "rank": 7
+              },
+              {
+                "suit": "diamonds",
+                "rank": 5
+              },
+              {
+                "suit": "diamonds",
+                "rank": 6
+              },
+              {
+                "suit": "diamonds",
+                "rank": 11
+              },
+              {
+                "suit": "clubs",
+                "rank": 2
+              },
+              {
+                "suit": "clubs",
+                "rank": 4
+              },
+              {
+                "suit": "clubs",
+                "rank": 11
+              },
+              {
+                "suit": "clubs",
+                "rank": 12
+              },
+              {
+                "suit": "spades",
+                "rank": 2
+              },
+              {
+                "suit": "spades",
+                "rank": 5
+              },
+              {
+                "suit": "spades",
+                "rank": 12
+              },
+              {
+                "suit": "spades",
+                "rank": 14
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 4
+              },
+              {
+                "suit": "hearts",
+                "rank": 11
+              },
+              {
+                "suit": "hearts",
+                "rank": 13
+              },
+              {
+                "suit": "diamonds",
+                "rank": 3
+              },
+              {
+                "suit": "diamonds",
+                "rank": 7
+              },
+              {
+                "suit": "clubs",
+                "rank": 5
+              },
+              {
+                "suit": "clubs",
+                "rank": 6
+              },
+              {
+                "suit": "clubs",
+                "rank": 14
+              },
+              {
+                "suit": "spades",
+                "rank": 7
+              },
+              {
+                "suit": "spades",
+                "rank": 9
+              },
+              {
+                "suit": "spades",
+                "rank": 10
+              },
+              {
+                "suit": "spades",
+                "rank": 11
+              },
+              {
+                "suit": "spades",
+                "rank": 13
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 2
+              },
+              {
+                "suit": "hearts",
+                "rank": 3
+              },
+              {
+                "suit": "hearts",
+                "rank": 5
+              },
+              {
+                "suit": "hearts",
+                "rank": 8
+              },
+              {
+                "suit": "hearts",
+                "rank": 12
+              },
+              {
+                "suit": "diamonds",
+                "rank": 9
+              },
+              {
+                "suit": "clubs",
+                "rank": 3
+              },
+              {
+                "suit": "clubs",
+                "rank": 7
+              },
+              {
+                "suit": "clubs",
+                "rank": 8
+              },
+              {
+                "suit": "clubs",
+                "rank": 9
+              },
+              {
+                "suit": "clubs",
+                "rank": 13
+              },
+              {
+                "suit": "spades",
+                "rank": 3
+              },
+              {
+                "suit": "spades",
+                "rank": 6
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 9
+              },
+              {
+                "suit": "hearts",
+                "rank": 10
+              },
+              {
+                "suit": "hearts",
+                "rank": 14
+              },
+              {
+                "suit": "diamonds",
+                "rank": 2
+              },
+              {
+                "suit": "diamonds",
+                "rank": 4
+              },
+              {
+                "suit": "diamonds",
+                "rank": 8
+              },
+              {
+                "suit": "diamonds",
+                "rank": 10
+              },
+              {
+                "suit": "diamonds",
+                "rank": 12
+              },
+              {
+                "suit": "diamonds",
+                "rank": 13
+              },
+              {
+                "suit": "diamonds",
+                "rank": 14
+              },
+              {
+                "suit": "clubs",
+                "rank": 10
+              },
+              {
+                "suit": "spades",
+                "rank": 4
+              },
+              {
+                "suit": "spades",
+                "rank": 8
+              }
+            ]
+          ]
+        },
+        {
+          "type": "settle",
+          "hands": [
+            [
+              {
+                "suit": "diamonds",
+                "rank": 5
+              },
+              {
+                "suit": "diamonds",
+                "rank": 6
+              },
+              {
+                "suit": "diamonds",
+                "rank": 11
+              },
+              {
+                "suit": "clubs",
+                "rank": 12
+              },
+              {
+                "suit": "spades",
+                "rank": 12
+              },
+              {
+                "suit": "spades",
+                "rank": 14
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 11
+              },
+              {
+                "suit": "hearts",
+                "rank": 13
+              },
+              {
+                "suit": "diamonds",
+                "rank": 3
+              },
+              {
+                "suit": "diamonds",
+                "rank": 7
+              },
+              {
+                "suit": "clubs",
+                "rank": 14
+              },
+              {
+                "suit": "spades",
+                "rank": 13
+              }
+            ],
+            [
+              {
+                "suit": "hearts",
+                "rank": 5
+              },
+              {
+                "suit": "hearts",
+                "rank": 12
+              },
+              {
+                "suit": "diamonds",
+                "rank": 9
+              },
+              {
+                "suit": "clubs",
+                "rank": 8
+              },
+              {
+                "suit": "clubs",
+                "rank": 9
+              },
+              {
+                "suit": "clubs",
+                "rank": 13
+              }
+            ],
+            [
+              {
+                "suit": "diamonds",
+                "rank": 2
+              },
+              {
+                "suit": "diamonds",
+                "rank": 4
+              },
+              {
+                "suit": "diamonds",
+                "rank": 8
+              },
+              {
+                "suit": "diamonds",
+                "rank": 10
+              },
+              {
+                "suit": "diamonds",
+                "rank": 12
+              },
+              {
+                "suit": "diamonds",
+                "rank": 13
+              },
+              {
+                "suit": "diamonds",
+                "rank": 14
+              }
+            ]
+          ],
+          "folded": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "trump": "diamonds"
+        },
+        {
+          "type": "trickStart",
+          "num": 1,
+          "leader": 3
+        },
+        {
+          "type": "play",
+          "seat": 3,
+          "card": {
+            "suit": "diamonds",
+            "rank": 12
+          },
+          "lead": true,
+          "say": null,
+          "speakLead": true
+        },
+        {
+          "type": "play",
+          "seat": 3,
+          "card": {
+            "suit": "diamonds",
+            "rank": 4
+          },
+          "buried": true
+        }
+      ]
+    }
+  ],
+  "score": [
+    0,
+    0
+  ],
+  "receivedAt": "2026-12-29T21:44:24.015Z"
+}
